@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 from typing import Any, Sequence
 
-from .checks import analyze_token_budget, lint_target
+from .baseline import filter_against_baseline, load_baseline, write_baseline
+from .checks import _build_summary, analyze_token_budget, lint_target
 from .grid_runtime import ConfigError, ResolvedConfig, get_grid_status, load_config
 from .sarif import (
     format_grid_status_text,
@@ -67,6 +68,18 @@ def build_parser() -> argparse.ArgumentParser:
     lint_cmd.add_argument("--target", dest="target_flag", default=None, help="Target file or directory.")
     lint_cmd.add_argument("--format", choices=("json", "sarif", "text"), default="text")
     lint_cmd.add_argument("--fail-on", choices=("none", "info", "warning", "error"), default=None)
+    lint_cmd.add_argument(
+        "--write-baseline",
+        dest="write_baseline",
+        default=None,
+        help="Write deduplicated finding fingerprints JSON to this path.",
+    )
+    lint_cmd.add_argument(
+        "--baseline-json",
+        dest="baseline_json",
+        default=None,
+        help="Suppress findings whose fingerprints appear in this baseline JSON file.",
+    )
     _add_common_flags(lint_cmd)
 
     budget_cmd = sub.add_parser("token-budget", help="Measure progressive-disclosure token budgets.")
@@ -103,6 +116,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "lint":
             target = _resolve_target(args)
             report = lint_target(target, regime=args.regime, config_dir=args.config_dir)
+            raw_findings = list(report["findings"])
+            if args.write_baseline:
+                write_baseline(
+                    raw_findings,
+                    args.write_baseline,
+                    indent=int(cfg.const("json_indent")),
+                )
+            if args.baseline_json:
+                baseline_fps = load_baseline(args.baseline_json)
+                active_findings = filter_against_baseline(raw_findings, baseline_fps)
+                suppressed_count = len(raw_findings) - len(active_findings)
+                report["findings"] = active_findings
+                report["summary"] = _build_summary(active_findings, cfg)
+                report["baseline"] = {
+                    "path": str(args.baseline_json),
+                    "suppressed_count": suppressed_count,
+                    "active_count": len(active_findings),
+                }
             if args.format == "json":
                 rendered = _render_json(report, cfg)
             elif args.format == "sarif":
@@ -133,7 +164,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 rendered = format_grid_status_text(status)
             _write_output(rendered, args.output)
             return exit_ok
-    except (ConfigError, FileNotFoundError, OSError, json.JSONDecodeError) as exc:
+    except (ConfigError, ValueError, FileNotFoundError, OSError, json.JSONDecodeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return exit_error
 

@@ -92,6 +92,12 @@ def format_text(report: dict[str, Any]) -> str:
             f"(ratio={metrics['pinned_action_ratio']})"
         ),
     ]
+    baseline_info = report.get("baseline")
+    if isinstance(baseline_info, dict):
+        lines.append(
+            f"Baseline: {baseline_info['suppressed_count']} suppressed, "
+            f"{baseline_info['active_count']} active ({baseline_info['path']})"
+        )
     findings = report.get("findings", [])
     if not findings:
         lines.append("PASS: No findings.")

@@ -30,7 +30,7 @@ def _all_repo_text_files() -> list[Path]:
 
 def test_zero_hardcoded_numeric_literals_gate() -> None:
     src_files = sorted(SRC_DIR.glob("*.py"))
-    assert len(src_files) == 7
+    assert len(src_files) == 8
     violations = scan_ast_numeric_literals(src_files)
     assert violations == [], f"Unexpected magic numeric literals: {violations}"
 
