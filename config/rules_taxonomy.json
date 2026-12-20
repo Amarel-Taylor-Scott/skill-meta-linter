@@ -1,0 +1,148 @@
+{
+  "schema_id": "urn:universal:rules-taxonomy:static-spec-linter:v1",
+  "rules": {
+    "SML-URL-001": {
+      "check_name": "unpinned_github_url",
+      "severity": "error",
+      "short_description": "GitHub resource URL uses a mutable ref instead of a full commit SHA.",
+      "remediation": "Pin the URL to a verified full commit SHA (hex digest) instead of a mutable branch or tag name."
+    },
+    "SML-ACT-001": {
+      "check_name": "unpinned_action_ref",
+      "severity": "error",
+      "short_description": "Workflow action uses a mutable tag or branch instead of a full commit SHA.",
+      "remediation": "Pin the uses: reference to a full commit SHA (or sha256 digest for container refs), optionally keeping the tag in a trailing comment."
+    },
+    "SML-LIC-001": {
+      "check_name": "license_claim_missing_file",
+      "severity": "error",
+      "short_description": "README declares a license, but no LICENSE file exists at the target root.",
+      "remediation": "Add the matching LICENSE file at the repository or package root, or remove the inaccurate README license claim."
+    },
+    "SML-LIC-002": {
+      "check_name": "license_claim_mismatch",
+      "severity": "warning",
+      "short_description": "README license claim conflicts with the detected LICENSE file family.",
+      "remediation": "Align the README license claim and badge with the actual LICENSE file text."
+    },
+    "SML-BYP-001": {
+      "check_name": "unjustified_bypass_comment",
+      "severity": "error",
+      "short_description": "Inline bypass or allow directive lacks required =<RULE>:<reason> justification.",
+      "remediation": "Append =<RULE_ID>:<clear reason> meeting the active minimum reason length, or remove the bypass directive."
+    },
+    "SML-MAN-001": {
+      "check_name": "manifest_parity_drift",
+      "severity": "error",
+      "short_description": "Cross-manifest entry set, version, or path drifts between manifest files.",
+      "remediation": "Synchronize identifiers, versions, and normalized paths across registry.json and companion marketplace manifests."
+    },
+    "SML-MAN-002": {
+      "check_name": "manifest_parse_error",
+      "severity": "error",
+      "short_description": "Manifest JSON file could not be parsed.",
+      "remediation": "Fix JSON syntax errors in the manifest file."
+    },
+    "SML-TBL-001": {
+      "check_name": "markdown_table_column_mismatch",
+      "severity": "warning",
+      "short_description": "Markdown table row column count does not match the header row.",
+      "remediation": "Add or remove pipe-delimited cells so separator and body rows match the header column count."
+    },
+    "SML-DUP-001": {
+      "check_name": "duplicate_url",
+      "severity": "warning",
+      "short_description": "Normalized HTTP(S) URL is duplicated beyond the configured occurrence cap.",
+      "remediation": "Deduplicate repeated URLs or reuse a single canonical link reference."
+    },
+    "SML-TOK-001": {
+      "check_name": "token_budget_exceeded",
+      "severity": "warning",
+      "short_description": "Document frontmatter, body, references, or total footprint exceeds the active budget.",
+      "remediation": "Move verbose detail into linked reference files so frontmatter and body stay within progressive-disclosure budgets."
+    }
+  },
+  "patterns": {
+    "hex_sha": "^[0-9a-fA-F]+$",
+    "http_url": "https?://[^\\s<>()\\[\\]\"'`\\\\]+",
+    "github_path_ref_url": "^https?://github\\.com/[^/\\s]+/[^/\\s]+/(?:blob|raw|tree|archive)/(?:refs/(?:heads|tags)/)?(?P<ref>[^/\\s?#]+)",
+    "github_raw_host_url": "^https?://raw\\.githubusercontent\\.com/[^/\\s]+/[^/\\s]+/(?:refs/(?:heads|tags)/)?(?P<ref>[^/\\s?#]+)",
+    "github_git_ref_url": "^(?:git\\+)?https?://github\\.com/[^/\\s]+/[^/\\s]+?(?:\\.git)?[@#](?P<ref>[^\\s?#&]+)",
+    "archive_suffix": "\\.(?:tar\\.gz|tgz|tar\\.bz2|tar\\.xz|zip)$",
+    "mutable_ref_names": [
+      "main",
+      "master",
+      "dev",
+      "develop",
+      "head",
+      "latest",
+      "trunk",
+      "next",
+      "canary",
+      "nightly"
+    ],
+    "action_uses_line": "^\\s*(?:-\\s*)?uses\\s*:\\s*(?P<quote>['\"]?)(?P<spec>[^'\"#\\s]+)(?P=quote)",
+    "docker_ref_prefix": "docker://",
+    "docker_digest_marker": "@sha256:",
+    "local_action_prefix": "./",
+    "bypass_directive": "(?P<marker>(?:skillscan|meta-lint|sml):(?:allow|ignore|disable|skip))(?P<tail>[^\\n]*)",
+    "bypass_justified_tail": "^=(?P<rule>[A-Z][A-Z0-9_\\-]+):(?P<reason>.+)$",
+    "bypass_reason_end_strip": "(?:-->|\\*/|'|\"|`|\\s)+$",
+    "inline_code_span": "`[^`]*`",
+    "table_separator_cell": "^:?-{min_dashes,}:?$",
+    "markdown_heading": "^#{1,6}\\s+",
+    "readme_license_heading": "(?im)^#{1,6}\\s+license\\b.*$",
+    "readme_license_badge": "(?i)license[-_](?P<claim>[a-z0-9._%+\\-]+?)(?:-(?:blue|green|brightgreen|yellow|orange|red|lightgrey|informational|success|important|critical|[0-9a-f]{3,6}))?(?:\\.(?:svg|png)|\\)|\"|$)",
+    "readme_license_phrase": "(?i)(?:released|distributed|licensed|available|published)\\s+under\\s+(?:the\\s+)?(?P<claim>[A-Za-z0-9][A-Za-z0-9.+\\- ]{1,40}?)(?:\\s+license|\\.(?!\\d)|,|;|\\)|\\n|$)"
+  },
+  "license_families": {
+    "MIT": ["mit license", "mit"],
+    "Apache-2.0": ["apache license, version 2.0", "apache license 2.0", "apache-2.0", "apache 2.0", "apache%202.0", "apache_2.0", "apache2"],
+    "BSD-3-Clause": ["bsd 3-clause", "bsd-3-clause", "bsd_3_clause", "bsd3", "redistribution and use in source and binary forms, with or without modification"],
+    "BSD-2-Clause": ["bsd 2-clause", "bsd-2-clause", "bsd_2_clause", "bsd2"],
+    "GPL-3.0": ["gnu general public license version 3", "gpl-3.0", "gplv3", "gpl 3.0"],
+    "GPL-2.0": ["gnu general public license version 2", "gpl-2.0", "gplv2", "gpl 2.0"],
+    "AGPL-3.0": ["gnu affero general public license", "agpl-3.0", "agplv3", "agpl 3.0"],
+    "LGPL-3.0": ["gnu lesser general public license", "lgpl-3.0", "lgplv3", "lgpl 3.0"],
+    "MPL-2.0": ["mozilla public license version 2.0", "mpl-2.0", "mpl 2.0"],
+    "ISC": ["isc license", "isc"],
+    "CC0-1.0": ["cc0 1.0", "cc0-1.0", "creative commons zero"],
+    "Unlicense": ["the unlicense", "unlicense"],
+    "Proprietary": ["all rights reserved", "proprietary license", "proprietary"]
+  },
+  "license_negative_phrases": [
+    "no license",
+    "unlicensed"
+  ],
+  "gates": {
+    "allowed_numeric_literals": [0, 1, -1, 0.0, 1.0],
+    "forbidden_dash_codepoints": ["U+2014"],
+    "prohibited_domain_tokens": [
+      "real_estate",
+      "realestate",
+      "mortgage",
+      "parcel",
+      "healthcare",
+      "hospital",
+      "clinical",
+      "fintech",
+      "banking",
+      "ecommerce",
+      "hospitality",
+      "hotel",
+      "retail",
+      "logistics",
+      "shipment",
+      "automotive",
+      "insurance",
+      "telecom",
+      "biotech",
+      "pharma",
+      "legal",
+      "lawsuit",
+      "payroll",
+      "accounting",
+      "brokerage"
+    ]
+  }
+}
