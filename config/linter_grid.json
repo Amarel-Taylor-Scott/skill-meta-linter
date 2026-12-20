@@ -97,6 +97,9 @@
     "ignore_code_fences_for_bypass_comments": {
       "kind": "boolean"
     },
+    "ignore_duplicate_url_in_tests_and_config": {
+      "kind": "boolean"
+    },
     "fail_on_severity": {
       "kind": "choice",
       "choices": ["none", "info", "warning", "error"]
@@ -283,6 +286,7 @@
       "ignore_code_fences_for_tables": true,
       "ignore_code_fences_for_urls": true,
       "ignore_code_fences_for_bypass_comments": true,
+      "ignore_duplicate_url_in_tests_and_config": true,
       "fail_on_severity": "error"
     },
     "strict": {
@@ -303,6 +307,7 @@
       "ignore_code_fences_for_tables": true,
       "ignore_code_fences_for_urls": false,
       "ignore_code_fences_for_bypass_comments": true,
+      "ignore_duplicate_url_in_tests_and_config": false,
       "fail_on_severity": "warning"
     },
     "permissive": {
@@ -323,6 +328,7 @@
       "ignore_code_fences_for_tables": true,
       "ignore_code_fences_for_urls": true,
       "ignore_code_fences_for_bypass_comments": true,
+      "ignore_duplicate_url_in_tests_and_config": true,
       "fail_on_severity": "none"
     }
   },

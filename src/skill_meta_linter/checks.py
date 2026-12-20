@@ -232,6 +232,9 @@ def _check_github_urls_and_duplicates(
     max_dupes = int(cfg.param("max_duplicate_url_occurrences"))
     cross_file = bool(cfg.param("check_duplicate_urls_across_files"))
     ignore_fences = bool(cfg.param("ignore_code_fences_for_urls"))
+    ignore_dup_tests_cfg = bool(cfg.param("ignore_duplicate_url_in_tests_and_config"))
+    md_self_link_re = re.compile(r"\[(?P<lbl>https?://[^\]\s]+)\]\((?P=lbl)\)")
+    exempt_dup_parts = {"test", "tests", "config", "schema"}
 
     findings: list[dict[str, Any]] = []
     metrics = {
@@ -245,6 +248,8 @@ def _check_github_urls_and_duplicates(
 
     for ctx in contexts:
         is_md = _is_markdown_path(ctx.abs_path, cfg)
+        rel_parts_lower = {p.lower() for p in Path(ctx.rel_path).parts}
+        skip_dup_for_file = ignore_dup_tests_cfg and bool(rel_parts_lower & exempt_dup_parts)
         local_seen: dict[str, list[tuple[str, int]]] = {}
         seen_store = global_seen if cross_file else local_seen
         for line_no, (line, fenced) in enumerate(
@@ -253,7 +258,8 @@ def _check_github_urls_and_duplicates(
         ):
             if ignore_fences and is_md and fenced:
                 continue
-            for match in http_re.finditer(line):
+            scan_line = md_self_link_re.sub(lambda m: m.group("lbl"), line) if is_md else line
+            for match in http_re.finditer(scan_line):
                 norm_url = _normalize_url(match.group(0), trailing_punct)
                 if not norm_url:
                     continue
@@ -261,31 +267,32 @@ def _check_github_urls_and_duplicates(
                 col_no = match.start() + 1
 
                 # Check 6b: duplicate HTTP(S) URLs
-                prior = seen_store.setdefault(norm_url, [])
-                prior.append((ctx.rel_path, line_no))
-                if len(prior) > max_dupes:
-                    metrics["duplicate_urls_found"] += 1
-                    if not _is_suppressed(ctx, line_no, "SML-DUP-001"):
-                        first_path, first_line = prior[0]
-                        loc_hint = (
-                            f"{first_path}:{first_line}"
-                            if first_path != ctx.rel_path
-                            else f"line {first_line}"
-                        )
-                        findings.append(
-                            _make_finding(
-                                cfg=cfg,
-                                rule_id="SML-DUP-001",
-                                rel_path=ctx.rel_path,
-                                line=line_no,
-                                column=col_no,
-                                message=(
-                                    f"Duplicate URL '{norm_url}' "
-                                    f"(occurrence {len(prior)}, first seen at {loc_hint})."
-                                ),
-                                snippet=line,
+                if not skip_dup_for_file:
+                    prior = seen_store.setdefault(norm_url, [])
+                    prior.append((ctx.rel_path, line_no))
+                    if len(prior) > max_dupes:
+                        metrics["duplicate_urls_found"] += 1
+                        if not _is_suppressed(ctx, line_no, "SML-DUP-001"):
+                            first_path, first_line = prior[0]
+                            loc_hint = (
+                                f"{first_path}:{first_line}"
+                                if first_path != ctx.rel_path
+                                else f"line {first_line}"
                             )
-                        )
+                            findings.append(
+                                _make_finding(
+                                    cfg=cfg,
+                                    rule_id="SML-DUP-001",
+                                    rel_path=ctx.rel_path,
+                                    line=line_no,
+                                    column=col_no,
+                                    message=(
+                                        f"Duplicate URL '{norm_url}' "
+                                        f"(occurrence {len(prior)}, first seen at {loc_hint})."
+                                    ),
+                                    snippet=line,
+                                )
+                            )
 
                 # Check 1: unpinned GitHub blob/raw/tree/archive/git URLs
                 ref_value = ""
