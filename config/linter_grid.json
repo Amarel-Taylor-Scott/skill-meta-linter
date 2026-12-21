@@ -265,7 +265,9 @@
     "code_fence_markers": [
       "```",
       "~~~"
-    ]
+    ],
+    "git_command_timeout_seconds": 30,
+    "git_diff_filter": "ACMRTUXB"
   },
   "regimes": {
     "default": {

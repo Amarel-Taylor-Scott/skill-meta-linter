@@ -92,6 +92,12 @@ def format_text(report: dict[str, Any]) -> str:
             f"(ratio={metrics['pinned_action_ratio']})"
         ),
     ]
+    changed_info = report.get("changed_only")
+    if isinstance(changed_info, dict):
+        lines.append(
+            f"Changed-only: {changed_info['changed_file_count']} files "
+            f"(base={changed_info['base_ref']}, skipped_unchanged={changed_info['skipped_unchanged_count']})"
+        )
     baseline_info = report.get("baseline")
     if isinstance(baseline_info, dict):
         lines.append(

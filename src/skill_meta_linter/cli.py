@@ -10,6 +10,7 @@ from typing import Any, Sequence
 
 from .baseline import filter_against_baseline, load_baseline, write_baseline
 from .checks import _build_summary, analyze_token_budget, lint_target
+from .git_diff import GitDiffError, collect_changed_paths, filter_pr_baseline
 from .grid_runtime import ConfigError, ResolvedConfig, get_grid_status, load_config
 from .sarif import (
     format_grid_status_text,
@@ -80,6 +81,24 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Suppress findings whose fingerprints appear in this baseline JSON file.",
     )
+    lint_cmd.add_argument(
+        "--changed-only",
+        dest="changed_only",
+        action="store_true",
+        help="Restrict reported findings strictly to files changed in git.",
+    )
+    lint_cmd.add_argument(
+        "--base-ref",
+        dest="base_ref",
+        default=None,
+        help="Optional git base ref (e.g. origin/main or HEAD~1) for --changed-only diffing.",
+    )
+    lint_cmd.add_argument(
+        "--no-untracked",
+        dest="no_untracked",
+        action="store_true",
+        help="Exclude untracked working-tree files when --changed-only is active.",
+    )
     _add_common_flags(lint_cmd)
 
     budget_cmd = sub.add_parser("token-budget", help="Measure progressive-disclosure token budgets.")
@@ -123,17 +142,41 @@ def main(argv: Sequence[str] | None = None) -> int:
                     args.write_baseline,
                     indent=int(cfg.const("json_indent")),
                 )
+            changed_meta: dict[str, Any] | None = None
+            changed_paths: list[str] | None = None
+            if args.changed_only:
+                changed_meta = collect_changed_paths(
+                    target,
+                    base_ref=args.base_ref,
+                    include_untracked=not args.no_untracked,
+                    cfg=cfg,
+                )
+                changed_paths = list(changed_meta["changed_paths"])
+            baseline_fps: set[str] | None = None
             if args.baseline_json:
                 baseline_fps = load_baseline(args.baseline_json)
-                active_findings = filter_against_baseline(raw_findings, baseline_fps)
-                suppressed_count = len(raw_findings) - len(active_findings)
+            if changed_paths is not None or baseline_fps is not None:
+                filtered = filter_pr_baseline(
+                    raw_findings,
+                    changed_paths=changed_paths,
+                    baseline_fingerprints=baseline_fps,
+                )
+                active_findings = list(filtered["active_findings"])
                 report["findings"] = active_findings
                 report["summary"] = _build_summary(active_findings, cfg)
-                report["baseline"] = {
-                    "path": str(args.baseline_json),
-                    "suppressed_count": suppressed_count,
-                    "active_count": len(active_findings),
-                }
+                if changed_meta is not None:
+                    report["changed_only"] = {
+                        "base_ref": changed_meta["base_ref"],
+                        "changed_file_count": changed_meta["changed_count"],
+                        "skipped_unchanged_count": filtered["skipped_unchanged_count"],
+                        "changed_paths": changed_meta["changed_paths"],
+                    }
+                if args.baseline_json:
+                    report["baseline"] = {
+                        "path": str(args.baseline_json),
+                        "suppressed_count": filtered["suppressed_by_baseline_count"],
+                        "active_count": filtered["active_count"],
+                    }
             if args.format == "json":
                 rendered = _render_json(report, cfg)
             elif args.format == "sarif":
@@ -164,7 +207,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 rendered = format_grid_status_text(status)
             _write_output(rendered, args.output)
             return exit_ok
-    except (ConfigError, ValueError, FileNotFoundError, OSError, json.JSONDecodeError) as exc:
+    except (ConfigError, GitDiffError, ValueError, FileNotFoundError, OSError, json.JSONDecodeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return exit_error
 

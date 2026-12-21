@@ -33,6 +33,9 @@ skill-meta-linter lint --target . --format text
 skill-meta-linter lint --target /path/to/pack --format json --regime strict
 skill-meta-linter lint --target /path/to/pack --format sarif --output report.sarif
 
+# Deterministic PR / git-diff mode with baseline fingerprint suppression
+skill-meta-linter lint --target . --changed-only --base-ref origin/main --baseline-json .sml-baseline.json --format text
+
 # Progressive-disclosure token budget breakdown
 skill-meta-linter token-budget --target /path/to/skill --format text
 skill-meta-linter token-budget --target /path/to/skill --format json --regime strict
