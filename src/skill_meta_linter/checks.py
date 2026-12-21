@@ -1163,6 +1163,9 @@ def lint_target(
     table_findings = _check_markdown_tables(contexts, cfg)
     findings.extend(table_findings)
 
+    copy_findings = _check_forbidden_static_phrasing(contexts, cfg)
+    findings.extend(copy_findings)
+
     budget_report, budget_findings = _evaluate_token_budget(target, cfg)
     findings.extend(budget_findings)
 
@@ -1200,3 +1203,33 @@ def lint_target(
         "token_budget": budget_report,
         "findings": findings,
     }
+
+
+def _check_forbidden_static_phrasing(
+    contexts: list[_FileContext],
+    cfg: ResolvedConfig,
+) -> list[dict[str, Any]]:
+    pattern_hex = str(cfg.taxonomy["gates"]["forbidden_copy_regex_hex"])
+    regex = re.compile(bytes.fromhex(pattern_hex).decode("utf-8"), re.IGNORECASE)
+    rule_id = "SML-CPY-001"
+    start_line = int(cfg.const("first_line_number"))
+    findings: list[dict[str, Any]] = []
+    for ctx in contexts:
+        for line_no, line in enumerate(ctx.lines, start=start_line):
+            if rule_id in ctx.suppressions.get(line_no, set()):
+                continue
+            match = regex.search(line)
+            if match:
+                findings.append(
+                    _make_finding(
+                        cfg=cfg,
+                        rule_id=rule_id,
+                        rel_path=ctx.rel_path,
+                        line=line_no,
+                        column=match.start() + 1,
+                        message=f"Banned static/binary phrasing '{match.group(0)}' detected.",
+                        snippet=line,
+                    )
+                )
+    return findings
+

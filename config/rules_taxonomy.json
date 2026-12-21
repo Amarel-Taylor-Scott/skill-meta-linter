@@ -60,6 +60,12 @@
       "severity": "warning",
       "short_description": "Document frontmatter, body, references, or total footprint exceeds the active budget.",
       "remediation": "Move verbose detail into linked reference files so frontmatter and body stay within progressive-disclosure budgets."
+    },
+    "SML-CPY-001": {
+      "check_name": "banned_static_binary_phrasing",
+      "severity": "error",
+      "short_description": "Document or code contains static rule-book or binary yes/no approval phrasing instead of continuous 0-100 analog signals.",
+      "remediation": "Replace static rule-book or binary approval phrasing with continuous 0-100 confidence, signal strength, and contention terminology."
     }
   },
   "patterns": {
@@ -117,6 +123,7 @@
   "gates": {
     "allowed_numeric_literals": [0, 1, -1, 0.0, 1.0],
     "forbidden_dash_codepoints": ["U+2014"],
+    "forbidden_copy_regex_hex": "5c6272756c65626f6f5b6b745d5b612d7a5f5d2a7c5c6272756c655b2d5f205d7061636b733f5c627c5c62617070726f7665645c732b283f3a6974656d733f7c72756c65733f7c7265636f7264733f7c636f6e74726f6c733f7c706f6c6963283f3a797c696573297c736f75726365733f7c616e73776572733f7c66656564295c627c5c626163746976655c732b76657269666965645c732b72756c65733f5c62",
     "prohibited_domain_tokens": [
       "real_estate",
       "realestate",

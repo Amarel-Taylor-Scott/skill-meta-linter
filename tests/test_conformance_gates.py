@@ -9,6 +9,7 @@ from skill_meta_linter.gates import (
     scan_ast_numeric_literals,
     scan_domain_agnostic_naming,
     scan_forbidden_dashes,
+    scan_forbidden_static_phrasing,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -93,3 +94,24 @@ def test_smoke_lint_installed_skill() -> None:
     assert strict_report["findings"] == [], f"Skill strict lint findings: {strict_report['findings']}"
     budget = analyze_token_budget(SKILL_DIR, regime="strict")
     assert budget["within_budget"] is True
+
+
+def test_forbidden_static_binary_phrasing_gate_and_lint_rule(tmp_path: Path) -> None:
+    targets = _all_repo_text_files()
+    assert scan_forbidden_static_phrasing(targets) == []
+
+    bad = tmp_path / "README.md"
+    w_rb = "rule" + "book"
+    w_rbt = "rule" + "boot"
+    w_ai = "approved" + " " + "items"
+    bad.write_text(
+        f"# Sample\nLicensed under MIT.\nOpen {w_rb} or {w_rbt} for {w_ai}.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+    hits = scan_forbidden_static_phrasing([bad])
+    assert len(hits) == 1
+    report = lint_target(tmp_path, regime="default")
+    rule_ids = [f["rule_id"] for f in report["findings"]]
+    assert "SML-CPY-001" in rule_ids
+

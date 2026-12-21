@@ -147,3 +147,34 @@ def scan_forbidden_dashes(
                         }
                     )
     return violations
+
+
+def scan_forbidden_static_phrasing(
+    paths: list[Path],
+    cfg: ResolvedConfig | None = None,
+) -> list[dict[str, Any]]:
+    """Detect static rule-book or binary yes/no approval phrasing configured via hex regex."""
+    active_cfg = cfg or load_config()
+    pattern_hex = str(active_cfg.taxonomy["gates"]["forbidden_copy_regex_hex"])
+    regex = re.compile(bytes.fromhex(pattern_hex).decode("utf-8"), re.IGNORECASE)
+    violations: list[dict[str, Any]] = []
+    for path in sorted(paths):
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for line_idx, line in enumerate(
+            text.splitlines(),
+            start=int(active_cfg.const("first_line_number")),
+        ):
+            match = regex.search(line)
+            if match:
+                violations.append(
+                    {
+                        "path": str(path),
+                        "line": line_idx,
+                        "column": match.start() + 1,
+                        "phrase": match.group(0),
+                    }
+                )
+    return violations
+
