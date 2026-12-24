@@ -1,0 +1,35 @@
+# skill-meta-linter
+
+> Pure-stdlib static spec, supply-chain SHA-pinning, LICENSE-claim mismatch, cross-manifest parity, bypass justification, table/link, and token-budget linter (JSON/SARIF).
+
+## Start here
+
+- [README](README.md): what it is and how to use it
+
+## On the front page
+
+- [CLI Usage](README.md#cli-usage): Module invocation works identically via python3 -m skill_meta_linter.
+- [Configuration Settings Grid](README.md#configuration-settings-grid): All thresholds, SHA lengths, token-budget caps, regex patterns, severity weights, license aliases, and conformance gate token lists live outside source code in:
+- [Inline Suppression Policy](README.md#inline-suppression-policy): Inline suppressions are accepted only when justified with both a rule identifier and a non-trivial reason (length governed by the active regime's min_reason_chars axis):
+- [Conformance & Testing](README.md#conformance--testing): The test suite covers positive and negative fixtures for every rule, CLI format modes (json, sarif, text), grid lifecycle and constraint validation, an AST numeric-literal gate, a
+
+## Parts
+
+- [skill-meta-linter](SKILL.md): Pure-stdlib static linter for skill packs, repositories, pinned GitHub and action refs, license consistency, bypass comments, manifest parity, tables, and token budgets.
+- [src/skill_meta_linter/__init__.py](src/skill_meta_linter/__init__.py): Pure-stdlib static specification, supply-chain pinning, and budget linter. File src/skill_meta_linter/__init__.py.
+- [baseline.py](src/skill_meta_linter/baseline.py): Incremental baseline fingerprinting for deterministic suppression of known findings. File src/skill_meta_linter/baseline.py.
+- [checks.py](src/skill_meta_linter/checks.py): Deterministic static checks for specs, supply-chain pinning, parity, and budgets. File src/skill_meta_linter/checks.py.
+- [cli.py](src/skill_meta_linter/cli.py): Command-line interface for skill-meta-linter. File src/skill_meta_linter/cli.py.
+- [gates.py](src/skill_meta_linter/gates.py): Mechanical conformance gates for numeric literals, naming, and punctuation. File src/skill_meta_linter/gates.py.
+- [git_diff.py](src/skill_meta_linter/git_diff.py): Deterministic git-diff changed-file collector and PR baseline filter. File src/skill_meta_linter/git_diff.py.
+- [grid_runtime.py](src/skill_meta_linter/grid_runtime.py): Configuration settings grid runtime with bounds clamping and ledger tracking. File src/skill_meta_linter/grid_runtime.py.
+
+## Data and settings
+
+- [linter_grid.json](config/linter_grid.json): Settings file config/linter_grid.json of skill-meta-linter. Fields: schema_id, grid_id, generation, default_regime, lifecycle_order, axes, constraints, boundary_expansion_policy,
+- [rules_taxonomy.json](config/rules_taxonomy.json): Settings file config/rules_taxonomy.json of skill-meta-linter. Fields: schema_id, rules, patterns, license_families, license_negative_phrases, gates.
+
+## As data
+
+- [graph/items.jsonl](graph/items.jsonl): everything above, one JSON object a line
+- [graph/connections.jsonl](graph/connections.jsonl): what belongs to what
